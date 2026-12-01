@@ -1,0 +1,99 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>
+        {% block title %}AI Career Coach{% endblock %}
+    </title>
+
+    <link rel="stylesheet"
+          href="{% static 'css/style.css' %}">
+</head>
+
+<body>
+    <header class="site-header">
+        <a href="{% url 'home' %}" class="site-logo">
+            AI Career Coach
+        </a>
+
+        <nav class="site-nav" aria-label="Main navigation">
+            <ul>
+                <li>
+                    <a href="{% url 'home' %}">Dashboard</a>
+                </li>
+
+                {% if user.is_authenticated %}
+                    <li>
+                        <a href="{% url 'resume_list' %}">
+                            Resume
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="{% url 'job_matches' %}">
+                            Job Matches
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="{% url 'profile' %}">
+                            Profile
+                        </a>
+                    </li>
+
+                    <li>
+                        <form method="post"
+                              action="{% url 'logout' %}">
+                            {% csrf_token %}
+                            <button type="submit">
+                                Logout
+                            </button>
+                        </form>
+                    </li>
+                {% else %}
+                    <li>
+                        <a href="{% url 'login' %}">
+                            Login
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="{% url 'register' %}">
+                            Register
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </header>
+
+    <main class="page-wrapper">
+        <div class="container">
+            {% for message in messages %}
+                <div class="message {{ message.tags }}"
+                     role="status">
+                    {{ message }}
+                </div>
+            {% endfor %}
+
+            {% block content %}
+            {% endblock %}
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-brand">
+            AI Career Coach
+        </div>
+
+        <p>
+            AI-assisted resume analysis and job matching
+        </p>
+    </footer>
+</body>
+</html>
