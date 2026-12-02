@@ -4,9 +4,6 @@ from google.genai import errors
 from .models import CandidateProfile, Education, Experience
 
 
-# Creates a connection to Google's Gemini API.
-client = genai.Client()
-
 
 def parse_resume_with_ai(resume_text):
     """
@@ -21,6 +18,8 @@ def parse_resume_with_ai(resume_text):
 
     # Try sending the resume text to Gemini AI.
     try:
+         # Initialize Gemini only when AI parsing is requested.
+        client = genai.Client()
         # Ask Gemini to extract the information in JSON format.
         response = client.models.generate_content(
             model="gemini-3.5-flash-lite",

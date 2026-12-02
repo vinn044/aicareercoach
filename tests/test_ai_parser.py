@@ -63,9 +63,9 @@ fake_error = errors.ClientError(
 # Temporarily replaces Gemini's generate_content function
 # with one that raises our fake error.
 with patch(
-    "resume_parser.ai_parser.client.models.generate_content",
-    side_effect=fake_error
-):
+    "resume_parser.ai_parser.genai.Client"
+) as mock_client:
+    mock_client.return_value.models.generate_content.side_effect = fake_error
     try:
         # Attempts to process a fictional resume.
         parse_resume_with_ai("John Smith\nPython Developer")
@@ -97,9 +97,9 @@ fake_response = SimpleNamespace(
 # Temporarily replaces Gemini's response with our fake response.
 # This test does not make a real API request.
 with patch(
-    "resume_parser.ai_parser.client.models.generate_content",
-    return_value=fake_response
-):
+    "resume_parser.ai_parser.genai.Client"
+) as mock_client:
+    mock_client.return_value.models.generate_content.return_value = fake_response
     try:
         # Attempts to parse a fictional resume.
         parse_resume_with_ai("John Smith\nPython Developer")
@@ -135,9 +135,9 @@ fake_skills_response = SimpleNamespace(
 # Replace Gemini's real response with our fake response.
 # This test does not contact the Gemini API.
 with patch(
-    "resume_parser.ai_parser.client.models.generate_content",
-    return_value=fake_skills_response
-):
+    "resume_parser.ai_parser.genai.Client"
+) as mock_client:
+    mock_client.return_value.models.generate_content.return_value = fake_skills_response
     try:
         # Attempt to parse a fictional resume.
         parse_resume_with_ai("John Smith\nSoftware Developer")
@@ -180,9 +180,9 @@ fake_education_response = SimpleNamespace(
 # Replace Gemini's response with our fake response.
 # This test does not make a real API request.
 with patch(
-    "resume_parser.ai_parser.client.models.generate_content",
-    return_value=fake_education_response
-):
+    "resume_parser.ai_parser.genai.Client"
+) as mock_client:
+    mock_client.return_value.models.generate_content.return_value = fake_education_response
     try:
         # Attempt to parse a fictional resume.
         parse_resume_with_ai("John Smith\nComputer Science Student")
@@ -227,9 +227,9 @@ fake_experience_response = SimpleNamespace(
 # Replace Gemini's real response with our fake response.
 # This test does not contact the Gemini API.
 with patch(
-    "resume_parser.ai_parser.client.models.generate_content",
-    return_value=fake_experience_response
-):
+    "resume_parser.ai_parser.genai.Client"
+) as mock_client:
+    mock_client.return_value.models.generate_content.return_value = fake_experience_response
     try:
         # Attempt to parse a fictional resume.
         parse_resume_with_ai("John Smith\nSoftware Developer")
@@ -265,9 +265,9 @@ fake_projects_response = SimpleNamespace(
 
 # Replace Gemini's real response with our fake response.
 with patch(
-    "resume_parser.ai_parser.client.models.generate_content",
-    return_value=fake_projects_response
-):
+    "resume_parser.ai_parser.genai.Client"
+) as mock_client:
+    mock_client.return_value.models.generate_content.return_value = fake_projects_response
     try:
         parse_resume_with_ai("John Smith\nSoftware Developer")
 
@@ -298,9 +298,9 @@ fake_certifications_response = SimpleNamespace(
 
 # Replace Gemini's real response with our fake response.
 with patch(
-    "resume_parser.ai_parser.client.models.generate_content",
-    return_value=fake_certifications_response
-):
+    "resume_parser.ai_parser.genai.Client"
+) as mock_client:
+    mock_client.return_value.models.generate_content.return_value = fake_certifications_response
     try:
         parse_resume_with_ai("John Smith\nSoftware Developer")
 

@@ -9,10 +9,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from matching.embeddings import load_embedding_model, rank_jobs
 from matching.sample_jobs import JobListing, SAMPLE_JOBS
 from resume_parser.extractor import extract_text_from_pdf
-from resume_parser.parser import extract_skills, parse_resume
+from resume_parser.parser import extract_skills
+from resume_parser.service import process_resume_text
 from backend.adzuna import JobSearchError, configured as adzuna_configured, search_jobs
+from backend.recommendations import router as recommendations_router
 
 app = FastAPI(title="AI Career Coach API")
+app.include_router(recommendations_router)
 
 # Allow the local React development server to call this API.
 app.add_middleware(
@@ -89,7 +92,7 @@ def parse_uploaded_resume(file: UploadFile):
                 detail="No readable text found. Upload a text-based PDF.",
             )
 
-        return parse_resume(text)
+        return process_resume_text(text)
 
     finally:
         file.file.close()
