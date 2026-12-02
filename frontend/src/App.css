@@ -57,7 +57,7 @@ a {
 
 .navbar h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: clamp(1.75rem, 3.5vw, 2.25rem);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -73,8 +73,11 @@ a {
   transition: color 0.2s ease;
 }
 
-.navbar nav a:hover {
+.navbar nav a:hover,
+.navbar nav a:focus-visible {
   color: #262622;
+  text-decoration: underline;
+  text-underline-offset: 5px;
 }
 
 
@@ -793,4 +796,34 @@ a {
   .job-search {
     grid-template-columns: 1fr;
   }
+}
+
+.jobs-section > .form-card {
+  margin-bottom: 24px;
+}
+
+.job-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .navbar {
+    flex-wrap: wrap;
+    gap: 18px;
+  }
+
+  .navbar nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+}
+
+.score-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -16px;
+  color: #696861;
+  font-size: 0.75rem;
 }
