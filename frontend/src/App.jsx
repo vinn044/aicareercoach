@@ -7,6 +7,8 @@ const API_URL = 'http://localhost:8000/api'
 function App() {
   const [resume, setResume] = useState(null)
   const [jobs, setJobs] = useState([])
+  const [jobQuery, setJobQuery] = useState('software engineer')
+  const [jobLocation, setJobLocation] = useState('Texas')
   const [results, setResults] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -45,6 +47,8 @@ function App() {
 
     const formData = new FormData()
     formData.append('file', resume)
+    formData.append('query', jobQuery)
+    formData.append('location', jobLocation)
 
     setLoading(true)
 
@@ -111,8 +115,8 @@ function App() {
             <h1>Build a stronger resume. Find better job matches.</h1>
 
             <p>
-              Upload your resume to see how it semantically matches the jobs in
-              our current sample list.
+              Upload your resume and search for roles to see how your experience
+              matches available jobs.
             </p>
 
             <button type="button" onClick={scrollToAnalyzer}>
@@ -126,15 +130,15 @@ function App() {
         </section>
 
         {/* AVAILABLE JOBS */}
-        <section className="jobs-section" id="jobs">
+        <section className="jobs-section" id="sample-jobs">
           <div className="section-heading">
             <span className="section-label">Opportunities</span>
 
-            <h2>Available Jobs for Matching</h2>
+            <h2>Explore Sample Jobs</h2>
 
             <p>
-              These are the eight sample jobs your uploaded resume will be
-              ranked against.
+              Preview our sample jobs below. Use the analyzer to search live listings
+              when available; the backend uses sample jobs when live search is not configured.
             </p>
           </div>
 
@@ -170,12 +174,33 @@ function App() {
             <h2>Find where your experience fits.</h2>
 
             <p>
-              Upload a PDF resume and we’ll compare your experience against the
-              available jobs using semantic matching.
+              Choose a job title and location, then upload a PDF resume to compare
+              your experience against available jobs using semantic matching.
             </p>
           </div>
 
           <div className="form-card">
+            <div className="job-search">
+              <label>
+                Job title or keywords
+                <input
+                  value={jobQuery}
+                  disabled={loading}
+                  onChange={(event) => setJobQuery(event.target.value)}
+                  placeholder="e.g. software intern"
+                />
+              </label>
+              <label>
+                Location
+                <input
+                  value={jobLocation}
+                  disabled={loading}
+                  onChange={(event) => setJobLocation(event.target.value)}
+                  placeholder="e.g. McAllen, TX"
+                />
+              </label>
+            </div>
+
             <label htmlFor="resume">Upload Resume</label>
 
             <input
@@ -231,7 +256,7 @@ function App() {
         </section>
 
         {/* ANALYSIS RESULTS */}
-        <section className="results-section">
+        <section className="results-section" id="jobs">
           <div className="section-heading">
             <span className="section-label">Your Results</span>
             <h2>Analysis Results</h2>
@@ -265,7 +290,7 @@ function App() {
                   </p>
 
                   <p className="score-note">
-                    A relative score for these sample jobs, not a hiring
+                    A relative score for these jobs, not a hiring
                     probability.
                   </p>
                 </>
@@ -305,7 +330,11 @@ function App() {
                 <h3>Your Ranked Job Matches</h3>
 
                 <p>
-                  All available jobs, ordered by semantic similarity.
+                  {results.source === 'adzuna' ? (
+                    <>Live listings from <a href="https://www.adzuna.com/" target="_blank" rel="noreferrer">Jobs by Adzuna</a>, ordered by semantic similarity.</>
+                  ) : (
+                    'Sample jobs, ordered by semantic similarity.'
+                  )}
                 </p>
               </div>
 
@@ -323,11 +352,21 @@ function App() {
                       </div>
 
                       <div className="ranking-info">
-                        <strong>{job.title}</strong>
+                        <strong>
+                          {job.application_url ? (
+                            <a className="job-title-link" href={job.application_url} target="_blank" rel="noreferrer">{job.title}</a>
+                          ) : job.title}
+                        </strong>
 
                         <span>
                           {job.company} · {job.location}
                         </span>
+                        <p>{job.description}</p>
+                        {job.application_url && (
+                          <a className="apply-link" href={job.application_url} target="_blank" rel="noreferrer">
+                            View job &amp; apply
+                          </a>
+                        )}
                       </div>
 
                       <span

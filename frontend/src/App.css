@@ -736,3 +736,61 @@ a {
     justify-self: start;
   }
 }
+/* Search and application links from the live-job workflow. */
+.job-search {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.job-search label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.job-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #e3e0d8;
+  border-radius: 12px;
+  background: #f8f7f3;
+  color: #353530;
+}
+
+.apply-link,
+.rankings-heading a {
+  color: #48584c;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.job-title-link:hover {
+  color: #48584c;
+  text-decoration: underline;
+}
+
+.ranking-info {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ranking-info p {
+  margin: 6px 0;
+  color: #696861;
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+
+:focus-visible {
+  outline: 2px solid #586c5c;
+  outline-offset: 4px;
+}
+
+@media (max-width: 600px) {
+  .job-search {
+    grid-template-columns: 1fr;
+  }
+}
