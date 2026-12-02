@@ -205,9 +205,9 @@ function App() {
           {!jobsLoading && !jobsError && (
             <p role="status">
               {jobs.length} jobs available.{' '}
-              {jobsSource === 'adzuna' ? (
+              {jobsSource === 'adzuna' && (
                 <a className="apply-link" href="https://www.adzuna.com/" target="_blank" rel="noreferrer">Jobs by Adzuna</a>
-              ) : 'Sample jobs supplied by the backend.'}
+              )}
               {!jobs.length && ' Try another search.'}
             </p>
           )}
