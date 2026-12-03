@@ -29,17 +29,27 @@ def process_resume(file_path):
             "Resume text is empty. Please upload a valid resume."
         )
 
-    # Step 3: Try processing the resume with Gemini AI.
+    return process_resume_text(resume_text)
+
+
+def process_resume_text(resume_text):
+    """
+    Process extracted resume text using Gemini AI,
+    with the original rule-based parser as a fallback.
+    """
+
+    if not resume_text or not resume_text.strip():
+        raise ValueError(
+            "Resume text is empty. Please upload a valid resume."
+        )
+
     try:
         profile = parse_resume_with_ai(resume_text)
 
-    # Step 4: If Gemini's API fails, use the original parser.
-    except RuntimeError:
+    except (RuntimeError, ValueError):
         print("Gemini unavailable. Using rule-based parser instead.")
-
         profile = parse_resume(resume_text)
 
-    # Step 5: Return the completed CandidateProfile object.
     return profile
 
 

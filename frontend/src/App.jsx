@@ -13,6 +13,9 @@ function App() {
   const [results, setResults] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  // Track the status of Gemini AI recommendations.
+  const [recommendationsLoading, setRecommendationsLoading] = useState(false)
+  const [recommendationsError, setRecommendationsError] = useState('')
   const submitting = useRef(false)
   const [search, setSearch] = useState({ query: '', location: '' })
   const [jobsLoading, setJobsLoading] = useState(true)
@@ -61,9 +64,69 @@ function App() {
     setSearch({ query: jobQuery.trim(), location: jobLocation.trim() })
   }
 
+  // Request personalized AI recommendations for the top-ranked job.
+  async function fetchRecommendations(analysis) {
+  setRecommendationsLoading(true)
+  setRecommendationsError('')
+
+  try {
+    const response = await fetch(`${API_URL}/resume/recommend`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        profile: analysis.profile,
+        job_description: `${analysis.top_match.title}\n${analysis.top_match.description}`,
+      }),
+    })
+
+    const data = await response.json()
+
+    // Check whether the recommendation request succeeded.
+    if (!response.ok) {
+      throw new Error(
+        typeof data?.detail === 'string'
+          ? data.detail
+          : 'Unable to generate AI recommendations.'
+      )
+    }
+
+    const recommendations = data.recommendations
+
+    // Validate the recommendation data before displaying it.
+    if (
+      !recommendations ||
+      !Array.isArray(recommendations.missing_qualifications) ||
+      !Array.isArray(recommendations.resume_improvements) ||
+      !Array.isArray(recommendations.skills_to_develop)
+    ) {
+      throw new Error('Invalid AI recommendation response.')
+    }
+
+    // Preserve the existing matching results and add AI feedback.
+    setResults((previous) => ({
+      ...previous,
+      missing_skills: recommendations.missing_qualifications,
+      feedback: recommendations.resume_improvements,
+      skills_to_develop: recommendations.skills_to_develop,
+    }))
+
+  } catch (err) {
+    // Recommendation failures should not remove existing job matches.
+    setRecommendationsError(
+      err.message || 'AI recommendations are currently unavailable.'
+    )
+
+  } finally {
+    setRecommendationsLoading(false)
+  }
+}
+
   async function handleAnalyze() {
     if (submitting.current || jobsLoading || jobsError || searchChanged || !jobs.length) return
     setError('')
+    setRecommendationsError('')
     setResults(null)
 
     if (!resume) {
@@ -108,7 +171,15 @@ function App() {
         )
       }
 
-      setResults(readAnalysis(data))
+      // Process and display the existing job matching results.
+const analysis = readAnalysis(data)
+setResults(analysis)
+
+// Generate personalized feedback for the top-ranked job.
+if (analysis.top_match) {
+  await fetchRecommendations(analysis)
+}
+
     } catch (err) {
       setError(
         err instanceof TypeError
@@ -376,26 +447,73 @@ function App() {
                 </p>
               )}
             </div>
-            <div className="result-card">
-              <h3>Missing Skills</h3>
-              {results?.missing_skills ? (
-                results.missing_skills.length ? (
-                  <ul className="skill-list">
-                    {results.missing_skills.map((skill, index) => <li key={`${skill}-${index}`}>{skill}</li>)}
-                  </ul>
-                ) : <p>No missing skills reported by the backend.</p>
-              ) : <p>Missing skills data is not currently provided by the backend.</p>}
-            </div>
+              <div className="result-card">
+                <h3>Missing Skills</h3>
+                {recommendationsLoading ? (
+    <p role="status">AI is identifying missing qualifications...</p>
+  ) : recommendationsError && results ? (
+    <p>Unable to generate missing skills analysis.</p>
+  ) : results?.missing_skills ? (
+    results.missing_skills.length > 0 ? (
+      <>
+        <p>Qualifications not demonstrated in your resume:</p>
 
-            <div className="result-card">
+        <ul className="skill-list">
+          {results.missing_skills.map((skill, index) => (
+            <li key={`${skill}-${index}`}>{skill}</li>
+          ))}
+        </ul>
+      </>
+    ) : (
+      <p>No missing qualifications identified by AI.</p>
+    )
+  ) : (
+    <p>Upload and analyze your resume to identify missing skills.</p>
+  )}
+</div>
+
+              <div className="result-card">
               <h3>Resume Feedback</h3>
-              {results?.feedback?.length ? (
-                Array.isArray(results.feedback) ? (
-                  <ul>{results.feedback.map((item, index) => <li key={index}>{item}</li>)}</ul>
-                ) : <p>{results.feedback}</p>
-              ) : <p>Coming soon — personalized resume feedback is not yet available.</p>}
-            </div>
-          </div>
+
+  {recommendationsLoading ? (
+    <p role="status">AI is generating personalized resume feedback...</p>
+  ) : recommendationsError && results ? (
+    <p role="alert">{recommendationsError}</p>
+  ) : results?.feedback != null ? (
+    <>
+      <h4>Recommended Improvements</h4>
+
+      {Array.isArray(results.feedback) ? (
+        results.feedback.length > 0 ? (
+          <ul>
+            {results.feedback.map((item, index) => (
+              <li key={index}>{item}</li>
+            ))}
+          </ul>
+        ) : (
+          <p>No specific resume improvements identified.</p>
+        )
+      ) : (
+        <p>{results.feedback}</p>
+      )}
+
+      {results.skills_to_develop?.length > 0 && (
+        <>
+          <h4>Skills to Develop</h4>
+
+          <ul>
+            {results.skills_to_develop.map((skill, index) => (
+              <li key={index}>{skill}</li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
+  ) : (
+    <p>Upload and analyze your resume to receive personalized AI feedback.</p>
+  )}
+</div>
+</div>
 
           {results && !results.ranked_jobs.length && (
             <p role="status">No ranked jobs were returned. Preview another search and try again.</p>

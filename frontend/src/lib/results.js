@@ -34,9 +34,13 @@ export function readAnalysis(data) {
     ranked_jobs: rankedJobs,
     top_match: rankedJobs[0] ?? null,
     profile: {
-      name: typeof data.profile?.name === 'string' ? data.profile.name : '',
-      skills: isStringList(data.profile?.skills) ? data.profile.skills : null,
-    },
+  // Preserve the complete candidate profile for AI recommendations.
+  ...data.profile,
+
+  // Keep the existing validation for the frontend.
+  name: typeof data.profile?.name === 'string' ? data.profile.name : '',
+  skills: isStringList(data.profile?.skills) ? data.profile.skills : null,
+  },
     matching_skills: isStringList(data.matching_skills) ? data.matching_skills : null,
     missing_skills: isStringList(data.missing_skills) ? data.missing_skills : null,
     feedback: typeof data.feedback === 'string' || isStringList(data.feedback) ? data.feedback : null,
