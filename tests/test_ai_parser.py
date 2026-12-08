@@ -1,5 +1,6 @@
-# Imports our PDF text extraction function.
-from resume_parser.extractor import extract_text_from_pdf
+import os
+
+import pytest
 
 # Imports our Gemini AI resume parsing function.
 from resume_parser.ai_parser import parse_resume_with_ai
@@ -18,47 +19,16 @@ import json
 # TEST 1: SUCCESSFUL AI RESUME PARSING
 # ==========================================
 
-# Extracts readable text from our sample PDF resume.
-resume_text = extract_text_from_pdf("test_resume.pdf")
-
-# Prints a heading for the extracted resume text.
-print("----- RESUME TEXT -----")
-
-# Displays the raw text extracted from the PDF.
-print(resume_text)
-
-# Prints a heading for Gemini's parsed response.
-# \n inserts a newline before the heading.
-print("\n----- AI RESPONSE -----")
-
-# Sends the extracted resume text to our Gemini AI parser.
-# This makes a real API request to Google.
-# Stores the returned CandidateProfile in the result variable.
-result = parse_resume_with_ai(resume_text)
-
-# Displays the structured CandidateProfile object.
-print(result)
-
-# Verifies that the parser returns a CandidateProfile object.
-# isinstance() checks whether an object belongs to a specified type.
-assert isinstance(result, CandidateProfile)
-
-# Verifies that the candidate's skills are stored in a list.
-assert isinstance(result.skills, list)
-
-# Iterates through every education entry.
-# all() returns True if every evaluated condition is True.
-# Verifies that all education entries are Education objects.
-assert all(isinstance(item, Education) for item in result.education)
-
-# Verifies that all work experience entries are Experience objects.
-assert all(isinstance(item, Experience) for item in result.experience)
-
-# Calls the to_json() method and verifies that it returns a string.
-assert isinstance(result.to_json(), str)
-
-# Displays a success message if the preceding assertions pass.
-print("\nAll Gemini AI parser tests passed!")
+@pytest.mark.skipif(os.environ.get("RUN_LIVE_GEMINI_TESTS") != "1", reason="requires a live Gemini key")
+def test_live_ai_parser():
+    result = parse_resume_with_ai(
+        "Alex Example\nSkills: Python, SQL\nEducation: BS in Computer Science"
+    )
+    assert isinstance(result, CandidateProfile)
+    assert isinstance(result.skills, list)
+    assert all(isinstance(item, Education) for item in result.education)
+    assert all(isinstance(item, Experience) for item in result.experience)
+    assert isinstance(result.to_json(), str)
 
 
 # ==========================================
