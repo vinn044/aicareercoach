@@ -39,7 +39,6 @@ KNOWN_SKILLS = [
 
 # Different resumes may use different names for the same section.
 # This dictionary groups common headings into five categories.
-#
 # For example, "Academic Background" and "Education" will both be recognized as the education section.
 SECTION_ALIASES = {
     "education": [

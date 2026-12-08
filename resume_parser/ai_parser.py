@@ -1,216 +1,396 @@
+# Imports Python's JSON library to convert Gemini's JSON response
+# into Python data structures such as dictionaries and lists.
 import json
+
+# Imports Google's Generative AI SDK.
+# This allows our application to communicate with Gemini AI.
 from google import genai
+
+# Imports Google's API error classes so we can handle
+# errors that occur while communicating with Gemini.
 from google.genai import errors
+
+# Imports the data models defined in models.py.
+# CandidateProfile stores the complete resume information.
+# Education stores individual educational qualifications.
+# Experience stores individual work experience entries.
 from .models import CandidateProfile, Education, Experience
 
 
-# Creates a connection to Google's Gemini API.
-client = genai.Client()
-
-
+# Defines a function that accepts raw resume text
+# and processes it using Google's Gemini AI model.
 def parse_resume_with_ai(resume_text):
     """
     Sends resume text to Gemini AI and returns
     the extracted information as a CandidateProfile object.
     """
 
-    # Check whether the resume contains any readable text.
-    # This prevents us from sending empty resumes to Gemini.
+    # Checks whether the resume contains any readable text.
+    # not resume_text checks for an empty or missing value.
+    # strip() removes whitespace from the beginning and end.
+    # The or operator means either condition can trigger the error.
     if not resume_text or not resume_text.strip():
+
+        # Raises a ValueError to prevent an unnecessary API request.
         raise ValueError("Resume text is empty. Please upload a valid resume.")
 
-    # Try sending the resume text to Gemini AI.
+    # Begins a try block to handle potential Gemini API errors.
     try:
-        # Ask Gemini to extract the information in JSON format.
+
+        # Initializes the Gemini API client only when AI parsing is requested.
+        # The client can obtain its API key from environment variables.
+        client = genai.Client()
+
+        # Sends a request to Gemini and stores the returned response.
         response = client.models.generate_content(
+
+            # Specifies which Gemini AI model will process the resume.
             model="gemini-3.5-flash-lite",
+
+            # Contains the instructions and resume text sent to Gemini.
+            # Adjacent Python strings are automatically combined.
             contents=(
+
+                # Instructs Gemini to extract information from the resume.
                 "Extract information from the following resume.\n"
+
+                # Requests a JSON object instead of conversational text.
                 "Return ONLY a valid JSON object with these fields:\n"
+
+                # Specifies the fields expected in the JSON response.
                 "name, email, phone, skills, education, experience, "
                 "projects, certifications.\n\n"
+
+                # Introduces the expected format of each field.
                 "Use these formats:\n"
+
+                # Skills must be returned as a list of strings.
                 "skills: list of strings\n"
+
+                # Education must contain objects with three specific fields.
                 "education: list of objects with school, degree, graduation_date\n"
+
+                # Experience must contain objects describing previous jobs.
                 "experience: list of objects with job_title, company, "
                 "start_date, end_date, description\n"
+
+                # Projects must be represented as a list of strings.
                 "projects: list of strings\n"
+
+                # Certifications must also be represented as strings.
                 "certifications: list of strings\n\n"
+
+                # Instructs Gemini to use empty values when information
+                # cannot be found in the original resume.
                 "Use empty strings or empty lists for missing information.\n"
+
+                # Instructs Gemini not to fabricate candidate information.
                 "Do not invent missing information.\n\n"
+
+                # Separates the instructions from the actual resume text.
                 "Resume:\n"
+
+                # Appends the extracted resume text to the prompt.
                 + resume_text
             ),
+
+            # Provides additional configuration settings for the API request.
             config={
-                # Requests JSON rather than normal conversational text.
+
+                # Requests that Gemini return JSON-formatted content.
                 "response_mime_type": "application/json"
             }
         )
 
-    # Catch errors returned by Google's Gemini API.
+    # Catches API errors returned by Google's Gemini service.
+    # The original exception is stored in the variable called error.
     except errors.APIError as error:
-        # Provide a clearer error message to our application.
-        # "from error" preserves the original error for debugging.
+
+        # Raises a RuntimeError with a more understandable message.
+        # This error can be handled by the resume processing service.
         raise RuntimeError(
             "Gemini AI request failed. Please try again later."
+
+        # Preserves the original exception for debugging purposes.
         ) from error
 
-    # Convert Gemini's JSON response into a Python dictionary.
-    
-    # Try converting Gemini's JSON response into a Python dictionary.
+    # Attempts to convert Gemini's JSON response into Python data.
     try:
+
+        # response.text contains the text generated by Gemini.
+        # json.loads() converts JSON-formatted text into Python objects.
+        # The converted information is stored in the data variable.
         data = json.loads(response.text)
 
-    # Catch errors if Gemini returns invalid JSON.
+    # Catches errors caused by invalid JSON or an unsupported input type.
     except (json.JSONDecodeError, TypeError) as error:
+
+        # Raises a ValueError indicating that the response could not be parsed.
         raise ValueError(
             "Gemini returned an invalid JSON response."
         ) from error
 
-    # Make sure Gemini returned a dictionary, not a list or string.
+    # Checks whether the converted JSON response is a dictionary.
+    # isinstance() checks whether an object belongs to a specified type.
+    # The not operator reverses the result of the type check.
     if not isinstance(data, dict):
+
+        # Rejects unexpected structures such as lists or strings.
         raise ValueError(
             "Gemini returned an unexpected JSON structure."
         )
 
-    # Check that the skills field contains a list.
-    # Gemini should return something like ["Python", "Java"].
+    # ------------------------------------------------------------
+    # SKILLS VALIDATION
+    # ------------------------------------------------------------
+
+    # Retrieves the skills field from the response dictionary.
+    # If the field does not exist, get() returns an empty list.
     skills = data.get("skills", [])
 
+    # Checks whether the skills variable contains a list.
     if not isinstance(skills, list):
+
+        # Rejects skills returned in an incorrect data format.
         raise ValueError(
             "Gemini returned an invalid skills format. Expected a list."
         )
 
-    # Check that every item in the skills list is a string.
-    # This prevents numbers, dictionaries, or other data types
-    # from being treated as technical skills.
+    # Iterates through every skill in the list.
+    # isinstance(skill, str) checks whether each skill is a string.
+    # all() returns True only when every item passes the check.
+    # not reverses the result so invalid items trigger an error.
     if not all(isinstance(skill, str) for skill in skills):
+
+        # Prevents non-string values from being stored as skills.
         raise ValueError(
             "Gemini returned an invalid skill. Expected text."
         )
 
-    
-    # Check that education is a list.
-    # Each entry should contain school, degree, and graduation_date.
+    # ------------------------------------------------------------
+    # EDUCATION VALIDATION
+    # ------------------------------------------------------------
+
+    # Retrieves the education field from the response dictionary.
+    # Uses an empty list if the field does not exist.
     education = data.get("education", [])
 
+    # Verifies that the education information is stored as a list.
     if not isinstance(education, list):
+
+        # Rejects education information with an incorrect structure.
         raise ValueError(
             "Gemini returned an invalid education format. Expected a list."
         )
 
-    # Check every education entry.
+    # Iterates through every educational qualification in the list.
+    # The item variable represents the current education entry.
     for item in education:
 
-        # Each entry must be a dictionary.
+        # Checks whether the current education entry is a dictionary.
         if not isinstance(item, dict):
+
+            # Rejects education entries that are not dictionaries.
             raise ValueError(
                 "Gemini returned an invalid education entry."
             )
 
-        # Check that all required fields exist and contain text.
+        # Defines the fields required by our Education data model.
         required_fields = [
+
+            # Represents the school or university name.
             "school",
+
+            # Represents the degree or educational qualification.
             "degree",
+
+            # Represents the actual or expected graduation date.
             "graduation_date"
         ]
 
+        # Iterates through every required education field.
         for field in required_fields:
+
+            # Checks whether the required field is missing
+            # or whether its value is not a string.
+            # Python's short-circuit evaluation prevents item[field]
+            # from being accessed when the field does not exist.
             if field not in item or not isinstance(item[field], str):
+
+                # Raises an error identifying the invalid field.
+                # The f-string inserts the field name into the message.
                 raise ValueError(
                     f"Gemini returned an invalid education field: {field}"
                 )
 
-    # Check that experience is a list.
-    # Each entry should contain information about a previous job.
+    # ------------------------------------------------------------
+    # EXPERIENCE VALIDATION
+    # ------------------------------------------------------------
+
+    # Retrieves the experience field from the response dictionary.
+    # Uses an empty list if no experience field exists.
     experience = data.get("experience", [])
 
+    # Verifies that the experience information is stored as a list.
     if not isinstance(experience, list):
+
+        # Rejects experience information with an incorrect structure.
         raise ValueError(
             "Gemini returned an invalid experience format. Expected a list."
         )
 
-    # Check each work experience entry.
+    # Iterates through every work experience entry.
+    # The item variable represents the current job being validated.
     for item in experience:
 
-        # Each experience entry must be a dictionary.
+        # Checks whether the current experience entry is a dictionary.
         if not isinstance(item, dict):
+
+            # Rejects work experience entries that are not dictionaries.
             raise ValueError(
                 "Gemini returned an invalid experience entry."
             )
 
-        # These fields are required by our Experience model.
+        # Defines the fields required by our Experience data model.
         required_fields = [
+
+            # Represents the candidate's job title.
             "job_title",
+
+            # Represents the employer or organization.
             "company",
+
+            # Represents the employment starting date.
             "start_date",
+
+            # Represents the employment ending date.
             "end_date",
+
+            # Represents job responsibilities and accomplishments.
             "description"
         ]
 
-        # Make sure every required field exists and contains text.
+        # Iterates through every required experience field.
         for field in required_fields:
+
+            # Checks whether the required field is missing
+            # or contains a value that is not a string.
             if field not in item or not isinstance(item[field], str):
+
+                # Raises an error identifying the invalid experience field.
                 raise ValueError(
                     f"Gemini returned an invalid experience field: {field}"
                 )
 
-    # Check that projects is a list.
-    # Each project should be represented as a string.
+    # ------------------------------------------------------------
+    # PROJECTS VALIDATION
+    # ------------------------------------------------------------
+
+    # Retrieves the projects field from the response dictionary.
+    # Uses an empty list if the field does not exist.
     projects = data.get("projects", [])
 
+    # Verifies that projects are stored in a list.
     if not isinstance(projects, list):
+
+        # Rejects project information with an incorrect structure.
         raise ValueError(
             "Gemini returned an invalid projects format. Expected a list."
         )
 
-    # Check that every project is a string.
+    # Checks every project to ensure it is represented as a string.
+    # all() verifies that every project passes the type check.
     if not all(isinstance(project, str) for project in projects):
+
+        # Rejects project entries containing non-string values.
         raise ValueError(
             "Gemini returned an invalid project. Expected text."
         )
 
-    # Check that certifications is a list.
-    # Each certification should be represented as a string.
+    # ------------------------------------------------------------
+    # CERTIFICATIONS VALIDATION
+    # ------------------------------------------------------------
+
+    # Retrieves the certifications field from the response dictionary.
+    # Uses an empty list if the field does not exist.
     certifications = data.get("certifications", [])
 
+    # Verifies that certifications are stored in a list.
     if not isinstance(certifications, list):
+
+        # Rejects certification information with an incorrect structure.
         raise ValueError(
             "Gemini returned an invalid certifications format. Expected a list."
         )
 
-    # Check that every certification is a string.
+    # Checks whether every certification is represented as a string.
     if not all(
+
+        # Checks the data type of the current certification.
         isinstance(certification, str)
+
+        # Iterates through every certification in the list.
         for certification in certifications
     ):
+
+        # Rejects certification entries containing non-string values.
         raise ValueError(
             "Gemini returned an invalid certification. Expected text."
         )
 
-    # Create a CandidateProfile using the AI-extracted information.
+    # ------------------------------------------------------------
+    # CANDIDATE PROFILE CREATION
+    # ------------------------------------------------------------
+
+    # Creates a CandidateProfile object using the AI-extracted information.
+    # This converts the validated information into our application's
+    # standard resume data structure.
     profile = CandidateProfile(
+
+        # Retrieves the candidate's name.
+        # Uses an empty string if the field does not exist.
         name=data.get("name", ""),
+
+        # Retrieves the candidate's email address.
         email=data.get("email", ""),
+
+        # Retrieves the candidate's phone number.
         phone=data.get("phone", ""),
+
+        # Assigns the previously validated list of skills.
         skills=skills,
 
-        # Convert education dictionaries into Education objects.
+        # Converts the education dictionaries into Education objects.
+        # A list comprehension creates a new list of these objects.
         education=[
+
+            # The ** operator unpacks dictionary keys and values
+            # into keyword arguments for the Education constructor.
             Education(**item)
+
+            # Performs the conversion for every education entry.
             for item in education
             ],
 
-        # Convert experience dictionaries into Experience objects.
+        # Converts the experience dictionaries into Experience objects.
         experience=[
+
+            # Unpacks the dictionary into keyword arguments
+            # for the Experience constructor.
             Experience(**item)
+
+            # Performs the conversion for every experience entry.
             for item in experience
             ],
 
+        # Assigns the previously validated list of projects.
         projects=projects,
+
+        # Assigns the previously validated list of certifications.
         certifications=certifications
     )
 
-    # Return the completed CandidateProfile object.
+    # Returns the completed CandidateProfile object.
+    # The profile can then be used by the job matching system,
+    # recommendation system, and backend API.
     return profile
