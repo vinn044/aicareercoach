@@ -11,6 +11,7 @@ from pathlib import Path
 # Imports TemporaryDirectory to create temporary folders
 # that are automatically deleted after use.
 from tempfile import TemporaryDirectory
+from threading import Lock
 
 
 # Imports FastAPI to create the backend API application.
@@ -62,6 +63,7 @@ from backend.recommendations import router as recommendations_router
 # Creates the main FastAPI application.
 # The title appears in the automatically generated API documentation.
 app = FastAPI(title="AI Career Coach API")
+model_load_lock = Lock()
 
 # Registers our AI recommendation router with the main application.
 # This makes POST /api/resume/recommend available to the frontend.
@@ -336,12 +338,7 @@ def requested_jobs(query: str, location: str) -> tuple[list[JobListing], str]:
     # Begins a try block to handle potential job search errors.
     try:
 
-        # Calls the Adzuna job search function.
-        # Uses "software engineer" if the query is an empty string.
-        # Uses "Texas" if the location is an empty string.
-        # list() converts the returned job collection into a Python list.
-        # Stores the resulting job listings in the jobs variable.
-        jobs = list(search_jobs(query or "software engineer", location or "Texas"))
+        jobs = list(search_jobs(query.strip(), location.strip()))
 
     # Catches errors raised by the Adzuna job search service.
     except JobSearchError as error:
@@ -456,7 +453,9 @@ def match_uploaded_resume(
     # matching_model() retrieves the cached embedding model.
     # rank_jobs() calculates similarity scores and sorts the jobs.
     # Stores the ranked results in ranked_jobs.
-    ranked_jobs = rank_jobs(profile, jobs, matching_model())
+    with model_load_lock:
+        model = matching_model()
+    ranked_jobs = rank_jobs(profile, jobs, model)
 
     # Retrieves the first job from the ranked results.
     # Python lists use zero-based indexing.

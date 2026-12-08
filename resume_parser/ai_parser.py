@@ -9,6 +9,7 @@ from google import genai
 # Imports Google's API error classes so we can handle
 # errors that occur while communicating with Gemini.
 from google.genai import errors
+from httpx import TransportError
 
 # Imports the data models defined in models.py.
 # CandidateProfile stores the complete resume information.
@@ -39,7 +40,7 @@ def parse_resume_with_ai(resume_text):
 
         # Initializes the Gemini API client only when AI parsing is requested.
         # The client can obtain its API key from environment variables.
-        client = genai.Client()
+        client = genai.Client(http_options={"timeout": 15000})
 
         # Sends a request to Gemini and stores the returned response.
         response = client.models.generate_content(
@@ -104,7 +105,7 @@ def parse_resume_with_ai(resume_text):
 
     # Catches API errors returned by Google's Gemini service.
     # The original exception is stored in the variable called error.
-    except errors.APIError as error:
+    except (errors.APIError, TransportError, ValueError) as error:
 
         # Raises a RuntimeError with a more understandable message.
         # This error can be handled by the resume processing service.

@@ -5,6 +5,10 @@ Uses a sample candidate and job description
 to check whether Gemini generates recommendations.
 """
 
+import os
+
+import pytest
+
 # Imports our CandidateProfile data model.
 # Allows us to create fictional candidate profiles for testing.
 from resume_parser.models import CandidateProfile
@@ -19,6 +23,7 @@ from resume_parser.recommender import recommend_resume_improvements
 # ==========================================
 
 # Defines a function that tests successful recommendation generation.
+@pytest.mark.skipif(os.environ.get("RUN_LIVE_GEMINI_TESTS") != "1", reason="requires a live Gemini key")
 def test_resume_recommendations():
     """
     Test Gemini's job-specific resume recommendations.
@@ -147,7 +152,6 @@ def test_resume_recommendations():
 
 # Calls the successful recommendation test.
 # This executes the test immediately when Python reaches this line.
-test_resume_recommendations()
 
 
 # ==========================================

@@ -17,6 +17,7 @@ from google import genai
 # Imports Google's API error classes.
 # Allows us to handle errors returned by the Gemini API.
 from google.genai import errors
+from httpx import TransportError
 
 
 # Defines a function that accepts a candidate's structured resume
@@ -69,7 +70,6 @@ def recommend_resume_improvements(profile, job_description):
     # Creates a client that communicates with Google's Gemini API.
     # The client can retrieve its API key from the GEMINI_API_KEY
     # environment variable instead of hardcoding credentials.
-    client = genai.Client()
 
     # ------------------------------------------------------------
     # STEP 4: CREATE THE AI PROMPT
@@ -148,6 +148,7 @@ def recommend_resume_improvements(profile, job_description):
 
     # Begins a try block to handle potential API request failures.
     try:
+        client = genai.Client(http_options={"timeout": 15000})
 
         # Calls Gemini's generate_content() method.
         # Stores the response returned by Gemini in the response variable.
@@ -171,7 +172,7 @@ def recommend_resume_improvements(profile, job_description):
 
     # Catches API errors returned by Google's Gemini service.
     # Stores the original exception in the error variable.
-    except errors.APIError as error:
+    except (errors.APIError, TransportError, ValueError) as error:
 
         # Raises a RuntimeError with a user-friendly message.
         # Prevents raw API error details from being directly presented

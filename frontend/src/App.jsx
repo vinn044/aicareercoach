@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
+import Account from './components/Account'
 import CareerScene from './components/CareerScene'
 import { getScoreClass, readAnalysis, readJobs } from './lib/results'
 
-const API_URL = 'http://localhost:8000/api'
+const API_URL = '/api'
 
 function App() {
   const [resume, setResume] = useState(null)
@@ -40,7 +41,7 @@ function App() {
       } catch (err) {
         if (controller.signal.aborted) return
         setJobsError(err instanceof TypeError
-          ? 'Could not reach the backend. Start it, then select Preview Jobs to retry.'
+          ? 'Could not reach the server. Select Preview Jobs to retry.'
           : err instanceof SyntaxError
             ? 'The backend returned an unreadable job list. Select Preview Jobs to retry.'
             : err.message)
@@ -183,7 +184,7 @@ if (analysis.top_match) {
     } catch (err) {
       setError(
         err instanceof TypeError
-          ? 'Could not reach the backend. Check that it is running.'
+          ? 'Could not reach the server. Please try again.'
           : err.message
       )
     } finally {
@@ -210,6 +211,7 @@ if (analysis.top_match) {
           <a href="#home">Home</a>
           <a href="#analyze">Resume Analyzer</a>
           <a href="#jobs">Job Matches</a>
+          <a href="#account">Account</a>
         </nav>
       </header>
 
@@ -279,6 +281,7 @@ if (analysis.top_match) {
               {jobsSource === 'adzuna' && (
                 <a className="apply-link" href="https://www.adzuna.com/" target="_blank" rel="noreferrer">Jobs by Adzuna</a>
               )}
+              {jobsSource === 'sample' && (search.query || search.location) && ' Live search is unavailable. Showing sample jobs.'}
               {!jobs.length && ' Try another search.'}
             </p>
           )}
@@ -573,6 +576,7 @@ if (analysis.top_match) {
             </div>
           )}
         </section>
+        <Account />
       </main>
     </div>
   )

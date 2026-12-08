@@ -6,6 +6,7 @@ cosine-similarity scores -> highest-to-lowest job ranking.
 
 import argparse
 import math
+import os
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -125,16 +126,25 @@ def rank_jobs(
     return sorted(ranked_jobs, key=lambda ranked_job: ranked_job.score, reverse=True)
 
 
-def load_embedding_model(model_name: str = MODEL_NAME):
-    """Load the model only when a real semantic matching run is requested."""
-    try:
-        from sentence_transformers import SentenceTransformer
-    except ModuleNotFoundError as error:
-        raise RuntimeError(
-            "Install the project dependencies with `pip install -r requirements.txt`."
-        ) from error
+class MiniLMEmbedding:
+    """Run the existing MiniLM model with the CPU-only ONNX runtime."""
 
-    return SentenceTransformer(model_name)
+    def __init__(self, model_name: str):
+        from fastembed import TextEmbedding
+
+        self.model = TextEmbedding(
+            model_name=model_name,
+            cache_dir=os.environ.get("FASTEMBED_CACHE_PATH"),
+            threads=1,
+        )
+
+    def encode(self, text: str) -> Sequence[float]:
+        return next(self.model.embed([text], batch_size=1))
+
+
+def load_embedding_model(model_name: str = MODEL_NAME) -> EmbeddingModel:
+    """Load MiniLM only when a semantic matching run is requested."""
+    return MiniLMEmbedding(model_name)
 
 
 def parse_pdf_resume(pdf_path: Path) -> CandidateProfile:

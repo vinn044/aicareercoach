@@ -35,3 +35,8 @@ node_modules/
 
 # macOS
 .DS_Store
+
+# Local deployments and model files
+*.sqlite3
+staticfiles/
+.model-cache/

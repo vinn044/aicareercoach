@@ -1,6 +1,7 @@
 import json
 from django.contrib.auth import authenticate, login, logout
 from django.http import JsonResponse
+from django.middleware.csrf import get_token
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 from django.db import IntegrityError, transaction
@@ -31,7 +32,7 @@ def read_json(request):
 @require_GET
 @ensure_csrf_cookie
 def csrf(request):
-    return JsonResponse({"detail": "CSRF cookie initialized."})
+    return JsonResponse({"detail": "CSRF cookie initialized.", "csrfToken": get_token(request)})
 
 @require_GET
 def me(request):
