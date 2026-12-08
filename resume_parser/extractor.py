@@ -1,7 +1,9 @@
-# Imports the PyMuPDF library, which allows us to open and read PDF files.
+# Imports PyMuPDF using its fitz module.
+# This library allows Python to open, read, and extract text from PDF files.
 import fitz
 
 
+# Defines a function that accepts the file path of a PDF resume.
 def extract_text_from_pdf(file_path):
     """
     Extracts all readable text from a PDF resume.
@@ -13,36 +15,27 @@ def extract_text_from_pdf(file_path):
         A string containing all text extracted from the PDF.
     """
 
-    # Opens the PDF resume using the file path provided.
+    # Opens the PDF file located at the provided file path.
+    # Stores the opened PDF document in the variable called document.
     document = fitz.open(file_path)
 
-    # Creates an empty string to store the extracted text.
+    # Initializes an empty string that will store all extracted text.
     text = ""
 
-    # Loops through every page in the PDF document.
+    # Iterates through every page in the PDF document.
+    # The page variable represents the current page being processed.
     for page in document:
 
-        # Extracts the text from the current page and adds it
-        # to the text collected from previous pages.
+        # The get_text() method extracts readable text from the current page.
+        # The += operator appends the extracted text to the existing string.
+        # This allows text from multiple pages to be combined into one string.
         text += page.get_text()
 
-    # Closes the PDF document to free up system resources.
+    # Closes the PDF document after all pages have been processed.
+    # This releases the system resources used to keep the PDF open.
     document.close()
 
-    # Returns the extracted text so it can be used by
-    # the resume parser to identify skills, education,
-    # work experience, and other candidate information.
+    # Returns the complete string containing the extracted resume text.
+    # This text can then be passed to the rule-based or Gemini AI parser
+    # to identify skills, education, experience, and other information.
     return text
-
-
-# The code below was originally used to manually test the extractor.
-# 
-
-# if __name__ == "__main__":
-#     from parser import parse_resume
-#
-#     resume_text = extract_text_from_pdf("test_resume.pdf")
-#
-#     candidate = parse_resume(resume_text)
-#
-#     print(candidate)
